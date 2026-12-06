@@ -80,6 +80,9 @@ void main() {
     expect(find.text('跳过引导'), findsNothing);
 
     // 设置中的「重看新手引导」仍能按用户主动请求启动。
+    // 引导层要等开屏动画播完（kPetHostReady）才肯启动，先把开屏跑完。
+    await _pumpUntilHostReady(tester);
+    expect(kPetHostReady.value, isTrue);
     petGuideRequestReplay();
     await tester.pump();
     expect(kPetGuideActive.value, isTrue);
@@ -151,6 +154,7 @@ void main() {
     expect(kPetGuideActive.value, isFalse);
     expect(find.text('跳过引导'), findsNothing);
 
+    await _pumpUntilHostReady(tester);
     petGuideRequestReplay();
     await tester.pump();
     expect(kPetGuideActive.value, isTrue);
@@ -164,4 +168,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 30));
   });
+}
+
+/// 把开屏动画跑完：引导层要等 kPetHostReady 才肯启动。
+/// SplashGate 单帧最多推进 250ms，所以要按小步 pump 多帧。
+Future<void> _pumpUntilHostReady(WidgetTester tester) async {
+  for (var i = 0; i < 24 && !kPetHostReady.value; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  await tester.pump();
 }
